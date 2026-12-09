@@ -44,7 +44,13 @@ jobs:
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
 
-      
+      - name: Extract Android project
+        run: |
+          mkdir -p appsrc
+          unzip -q project-source.zip -d appsrc
+          test -f appsrc/MalyshAndroid/settings.gradle.kts
+          test -f appsrc/MalyshAndroid/app/build.gradle.kts
+
       - name: Force Java 17 compatibility
         run: |
           FILE="appsrc/MalyshAndroid/app/build.gradle.kts"
@@ -54,13 +60,7 @@ jobs:
           grep -q 'VERSION_17' "$FILE"
           grep -q 'jvmTarget = "17"' "$FILE"
 
-      - name: Extract Android project
-        run: |
-          mkdir -p appsrc
-          unzip -q project-source.zip -d appsrc
-          test -f appsrc/MalyshAndroid/settings.gradle.kts
-          test -f appsrc/MalyshAndroid/app/build.gradle.kts
-
+      
       - name: Build debug APK
         run: |
           gradle -p appsrc/MalyshAndroid --no-daemon assembleDebug
