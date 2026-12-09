@@ -1,3 +1,4 @@
+
 name: Build Malysh APK
 
 on:
@@ -13,6 +14,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -28,13 +30,19 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android platform and build tools
+      - name: Locate Android SDK
         run: |
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
-          yes | sdkmanager --licenses
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          test -d "$ANDROID_HOME"
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
+          test -n "$SDKMANAGER"
+          echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
+          echo "SDKMANAGER_PATH=$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+
+      - name: Install Android platform
+        run: |
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Extract Android project
         run: |
@@ -44,7 +52,8 @@ jobs:
           test -f appsrc/MalyshAndroid/app/build.gradle.kts
 
       - name: Build debug APK
-        run: gradle -p appsrc/MalyshAndroid --no-daemon assembleDebug
+        run: |
+          gradle -p appsrc/MalyshAndroid --no-daemon assembleDebug
 
       - name: Publish APK artifact
         uses: actions/upload-artifact@v4
