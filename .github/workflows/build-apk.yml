@@ -44,6 +44,16 @@ jobs:
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
 
+      
+      - name: Force Java 17 compatibility
+        run: |
+          FILE="appsrc/MalyshAndroid/app/build.gradle.kts"
+          sed -i 's/VERSION_1_8/VERSION_17/g' "$FILE"
+          echo "Checking Java and Kotlin targets:"
+          cat "$FILE"
+          grep -q 'VERSION_17' "$FILE"
+          grep -q 'jvmTarget = "17"' "$FILE"
+
       - name: Extract Android project
         run: |
           mkdir -p appsrc
