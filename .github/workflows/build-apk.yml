@@ -51,14 +51,38 @@ jobs:
           test -f appsrc/MalyshAndroid/settings.gradle.kts
           test -f appsrc/MalyshAndroid/app/build.gradle.kts
 
+      
       - name: Force Java 17 compatibility
         run: |
-          FILE="appsrc/MalyshAndroid/app/build.gradle.kts"
-          sed -i 's/VERSION_1_8/VERSION_17/g' "$FILE"
-          echo "Checking Java and Kotlin targets:"
-          cat "$FILE"
-          grep -q 'VERSION_17' "$FILE"
-          grep -q 'jvmTarget = "17"' "$FILE"
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("appsrc/MalyshAndroid/app/build.gradle.kts")
+          s = p.read_text()
+
+          if "compileOptions {" not in s:
+              pos = s.rfind("\n}")
+              if pos < 0:
+                  raise SystemExit("Cannot find android block")
+              settings = """
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          """
+              s = s[:pos] + "\n" + settings + s[pos:]
+              p.write_text(s)
+
+          print(p.read_text())
+          PY
+
+          grep -q 'VERSION_17' appsrc/MalyshAndroid/app/build.gradle.kts
+          grep -q 'jvmTarget = "17"' appsrc/MalyshAndroid/app/build.gradle.kts
+
 
       
       - name: Build debug APK
